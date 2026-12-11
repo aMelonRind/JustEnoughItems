@@ -12,15 +12,12 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 public class RecipeTransferManager implements IRecipeTransferManager {
 	private final ImmutableTable<Class<? extends AbstractContainerMenu>, RecipeType<?>, IRecipeTransferHandler<?, ?>> recipeTransferHandlers;
 	private final List<IRecipeTransferListener> recipeTransferListeners;
-	private final Set<AbstractContainerMenu> unsupportedContainers = new HashSet<>();
+	private final Set<AbstractContainerMenu> unsupportedContainers = Collections.newSetFromMap(new WeakHashMap<>());
 
 	public RecipeTransferManager(
 		ImmutableTable<Class<? extends AbstractContainerMenu>, RecipeType<?>, IRecipeTransferHandler<?, ?>> recipeTransferHandlers,

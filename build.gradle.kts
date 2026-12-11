@@ -127,7 +127,7 @@ subprojects {
     }
 }
 
-val apiProjectPaths = listOf(":CommonApi", ":FabricApi", ":ForgeApi")
+val apiProjectPaths = listOf(":CommonApi", ":ForgeApi") // , ":FabricApi"
 val apiCompatibilityReports = apiProjectPaths.associateWith { apiProjectPath ->
     project(apiProjectPath).layout.buildDirectory.file("checkJarCompatibility/output.json")
 }

@@ -45,7 +45,7 @@ include(
 	"Common", "CommonApi",
 	"Debug",
 	"Forge", "ForgeApi",
-	"Fabric", "FabricApi",
+//	"Fabric", "FabricApi",
 	"Library",
 	"Gui"
 )

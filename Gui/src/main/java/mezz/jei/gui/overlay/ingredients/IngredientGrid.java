@@ -180,13 +180,15 @@ public class IngredientGrid implements IRecipeFocusSource, IIngredientGrid {
 	public static SlotInfo calculateSlotInfo(ImmutableRect2i area, Set<ImmutableRect2i> exclusionAreas, @Nullable ImmutablePoint2i mouseExclusionPoint) {
 		int total = 0;
 		int blocked = 0;
-		List<SlotLayout> slotLayouts = calculateSlots(area, exclusionAreas, mouseExclusionPoint, 0);
-		for (SlotLayout slotLayout : slotLayouts) {
-			if (slotLayout.blocked()) {
-				blocked++;
-			}
-			total++;
-		}
+		boolean[][] blockedMap = calculateBlockedMap(area, 0, exclusionAreas, mouseExclusionPoint);
+        for (boolean[] row : blockedMap) {
+            for (boolean b : row) {
+                if (b) {
+                    blocked++;
+                }
+            }
+        }
+		total = blockedMap.length == 0 ? 0 : blockedMap.length * blockedMap[0].length;
 		return new SlotInfo(total, blocked);
 	}
 
@@ -198,13 +200,19 @@ public class IngredientGrid implements IRecipeFocusSource, IIngredientGrid {
 	) {
 		List<SlotLayout> slotLayouts = new ArrayList<>();
 		int rowPixelOffset = clamp(smoothScrollRowPixelOffset, 0, INGREDIENT_HEIGHT - 1);
-		for (int y = area.getY() - rowPixelOffset; y < area.getY() + area.getHeight(); y += INGREDIENT_HEIGHT) {
-			for (int x = area.getX(); x < area.getX() + area.getWidth(); x += INGREDIENT_WIDTH) {
-				ImmutableRect2i slotArea = new ImmutableRect2i(x, y, INGREDIENT_WIDTH, INGREDIENT_HEIGHT);
-				slotLayouts.add(new SlotLayout(
-					slotArea,
-					isSlotBlocked(slotArea, exclusionAreas, mouseExclusionPoint)
-				));
+		boolean[][] blockedMap = calculateBlockedMap(area, rowPixelOffset, exclusionAreas, mouseExclusionPoint);
+		int startX = area.getX();
+		int startY = area.getY() - rowPixelOffset;
+		for (int y = 0; y < blockedMap.length; y++) {
+			boolean[] row = blockedMap[y];
+			for (int x = 0; x < row.length; x++) {
+				ImmutableRect2i slotArea = new ImmutableRect2i(
+					startX + x * INGREDIENT_WIDTH,
+					startY + y * INGREDIENT_HEIGHT,
+					INGREDIENT_WIDTH,
+					INGREDIENT_HEIGHT
+				);
+				slotLayouts.add(new SlotLayout(slotArea, row[x]));
 			}
 		}
 		return slotLayouts;
@@ -217,6 +225,43 @@ public class IngredientGrid implements IRecipeFocusSource, IIngredientGrid {
 	) {
 		return MathUtil.intersects(exclusionAreas, stackArea.expandBy(2)) ||
 			(mouseExclusionPoint != null && stackArea.contains(mouseExclusionPoint));
+	}
+
+	private static boolean[][] calculateBlockedMap(
+		ImmutableRect2i area,
+		int rowPixelOffset,
+		Set<ImmutableRect2i> exclusionAreas,
+		@Nullable ImmutablePoint2i mouseExclusionPoint
+	) {
+		int startX = area.getX();
+		int startY = area.getY() - rowPixelOffset;
+		int w = (area.getWidth() + INGREDIENT_WIDTH - 1) / INGREDIENT_WIDTH;
+		int h = (area.getHeight() + rowPixelOffset + INGREDIENT_HEIGHT - 1) / INGREDIENT_HEIGHT;
+
+		boolean[][] map = new boolean[h][w];
+
+		for (ImmutableRect2i exc : exclusionAreas) {
+			int fromX = Math.max(0, (exc.getX() - 2 - startX) / INGREDIENT_WIDTH);
+			int fromY = Math.max(0, (exc.getY() - 2 - startY) / INGREDIENT_HEIGHT);
+			int toX = Math.min(w - 1, (exc.getX() + exc.getWidth() + 2 - startX - 1) / INGREDIENT_WIDTH);
+			int toY = Math.min(h - 1, (exc.getY() + exc.getHeight() + 2 - startY - 1) / INGREDIENT_HEIGHT);
+			for (int y = fromY; y <= toY; y++) {
+				boolean[] row = map[y];
+				for (int x = fromX; x <= toX; x++) {
+					row[x] = true;
+				}
+			}
+		}
+
+		if (mouseExclusionPoint != null) {
+			int x = Math.floorDiv(mouseExclusionPoint.x() - startX, INGREDIENT_WIDTH);
+			int y = Math.floorDiv(mouseExclusionPoint.y() - startY, INGREDIENT_HEIGHT);
+			if (x >= 0 && x < w && y >= 0 && y < h) {
+				map[y][x] = true;
+			}
+		}
+
+		return map;
 	}
 
 	private static int clamp(int value, int min, int max) {
